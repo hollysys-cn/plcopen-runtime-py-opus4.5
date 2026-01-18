@@ -1,0 +1,43 @@
+# 构建产物
+/build/
+/cmake-build-*/
+
+# IDE
+/.idea/
+*.swp
+*.swo
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.pyd
+.Python
+*.egg-info/
+dist/
+eggs/
+*.egg
+.pytest_cache/
+
+# 虚拟环境
+venv/
+.env/
+ENV/
+
+# 操作系统
+.DS_Store
+Thumbs.db
+
+# 编辑器
+*.sublime-workspace
+*.sublime-project
+
+# 调试
+*.log
+*.pid
+
+# 临时文件
+*.tmp
+*.temp

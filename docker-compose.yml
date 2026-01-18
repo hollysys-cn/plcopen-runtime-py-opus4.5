@@ -1,0 +1,83 @@
+version: '3.8'
+
+services:
+  # 开发环境服务
+  plcopen-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: plcopen-runtime
+    volumes:
+      # 挂载源代码（支持热加载）
+      - ./src:/app/src:ro
+      - ./scripts:/app/scripts
+      - ./tests:/app/tests:ro
+      # 挂载构建目录
+      - ./build:/app/build
+      # 挂载构建配置
+      - ./CMakeLists.txt:/app/CMakeLists.txt:ro
+      - ./toolchain:/app/toolchain:ro
+    ports:
+      # debugpy调试端口
+      - "5678:5678"
+      # gdbserver端口（C调试）
+      - "2345:2345"
+    environment:
+      - PYTHONPATH=/app/build:/app/scripts
+      - PYTHONDONTWRITEBYTECODE=1
+      - PYTHONUNBUFFERED=1
+    working_dir: /app
+    stdin_open: true
+    tty: true
+    # 支持调试
+    cap_add:
+      - SYS_PTRACE
+    security_opt:
+      - seccomp:unconfined
+    command: >
+      bash -c "
+        echo 'Building PLCOpen Runtime...' &&
+        mkdir -p build && cd build &&
+        cmake -G Ninja .. -DCMAKE_BUILD_TYPE=Debug &&
+        ninja &&
+        cd /app &&
+        echo 'Starting Python with debugpy...' &&
+        python -m debugpy --listen 0.0.0.0:5678 --wait-for-client scripts/main_runner.py
+      "
+
+  # 仅编译服务
+  build:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./src:/app/src:ro
+      - ./build:/app/build
+      - ./CMakeLists.txt:/app/CMakeLists.txt:ro
+    working_dir: /app
+    command: >
+      bash -c "
+        mkdir -p build && cd build &&
+        cmake -G Ninja .. -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF &&
+        ninja &&
+        echo 'Build complete!'
+      "
+
+  # 运行测试
+  test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./src:/app/src:ro
+      - ./tests:/app/tests:ro
+      - ./build:/app/build
+      - ./CMakeLists.txt:/app/CMakeLists.txt:ro
+    working_dir: /app
+    command: >
+      bash -c "
+        mkdir -p build && cd build &&
+        cmake -G Ninja .. -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTS=ON &&
+        ninja &&
+        ctest -V
+      "
